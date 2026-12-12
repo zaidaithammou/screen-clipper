@@ -143,10 +143,15 @@ public partial class MainForm : Form
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // List (fills space)
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));  // Log box
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));   // Status bar
-        _libraryTab.Controls.Add(table);
+
+        var cloud = new CloudPanel(0, 1337); // green palette, portfolio seed
+        cloud.Dock = DockStyle.Fill;
+        _libraryTab.Controls.Add(cloud);
+        cloud.Controls.Add(table);
+        table.BackColor = Color.Transparent;
 
         // Row 0: Toolbar
-        var toolbar = new Panel { Dock = DockStyle.Fill };
+        var toolbar = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         table.Controls.Add(toolbar, 0, 0);
 
         var filterCombo = new ComboBox { Width = 100, Left = 10, Top = 10 };
@@ -185,7 +190,9 @@ public partial class MainForm : Form
             LargeImageList = _libraryThumbnails,
             CheckBoxes = true,
             FullRowSelect = true,
-            GridLines = false
+            GridLines = false,
+            BackColor = Color.FromArgb(18, 24, 22),
+            ForeColor = Color.Gainsboro
         };
         _libraryList.DoubleClick += PlaySelected;
         table.Controls.Add(_libraryList, 0, 1);
@@ -212,7 +219,7 @@ public partial class MainForm : Form
         table.Controls.Add(_logBox, 0, 2);
 
         // Row 3: Status bar
-        _libraryStatus = new Label { Dock = DockStyle.Fill, Text = "Ready", TextAlign = ContentAlignment.MiddleLeft };
+        _libraryStatus = new Label { Dock = DockStyle.Fill, Text = "Ready", TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.Gainsboro };
         table.Controls.Add(_libraryStatus, 0, 3);
     }
 
@@ -256,6 +263,7 @@ public partial class MainForm : Form
             Text = label,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.Gainsboro,
             Margin = margin
         }, 0, row);
         control.Dock = DockStyle.Fill;
@@ -282,14 +290,19 @@ public partial class MainForm : Form
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
-        _settingsTab.Controls.Add(table);
 
-        var leftPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
-        var rightPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var cloud = new CloudPanel(2, 2311); // dark palette
+        cloud.Dock = DockStyle.Fill;
+        _settingsTab.Controls.Add(cloud);
+        cloud.Controls.Add(table);
+        table.BackColor = Color.Transparent;
+
+        var leftPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
+        var rightPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
         table.Controls.Add(leftPanel, 0, 0);
         table.Controls.Add(rightPanel, 2, 0);
 
-        var mid = new Panel { Dock = DockStyle.Fill };
+        var mid = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         _saveSettingsBtn = new Button { Text = "Save\nSettings", Width = 76, Height = 40 };
         _saveSettingsBtn.Click += SaveSettings;
         mid.Controls.Add(_saveSettingsBtn);
@@ -349,7 +362,7 @@ public partial class MainForm : Form
         rightPanel.Controls.Add(right);
 
         AddHeaderRow(right, "Audio");
-        _systemAudioCheck = new CheckBox { Text = "Enabled" };
+        _systemAudioCheck = new CheckBox { Text = "Enabled", ForeColor = Color.Gainsboro };
         AddSettingRow(right, "System Audio:", _systemAudioCheck);
 
         _systemAudioCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -359,7 +372,7 @@ public partial class MainForm : Form
         _refreshAudioBtn.Click += RefreshAudioDevices;
         AddSettingRow(right, "System Device:", _systemAudioCombo, _refreshAudioBtn);
 
-        _micCheck = new CheckBox { Text = "Enabled" };
+        _micCheck = new CheckBox { Text = "Enabled", ForeColor = Color.Gainsboro };
         AddSettingRow(right, "Microphone:", _micCheck);
 
         _micCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -381,21 +394,25 @@ public partial class MainForm : Form
 
     private void InitializeRecordTab()
     {
-        var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20) };
-        _recordTab.Controls.Add(panel);
+        var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20), BackColor = Color.Transparent };
+
+        var cloud = new CloudPanel(1, 3299); // red palette
+        cloud.Dock = DockStyle.Fill;
+        _recordTab.Controls.Add(cloud);
+        cloud.Controls.Add(panel);
 
         // Status section
-        var statusGroup = new GroupBox { Text = "Recording Status", Dock = DockStyle.Top, Height = 150 };
+        var statusGroup = new GroupBox { Text = "Recording Status", Dock = DockStyle.Top, Height = 150, BackColor = Color.FromArgb(24, 30, 28) };
         panel.Controls.Add(statusGroup);
 
-        _recordingStatus = new Label { Text = "Status: Idle", Left = 20, Top = 30, Font = new Font("Segoe UI", 12, FontStyle.Bold) };
+        _recordingStatus = new Label { Text = "Status: Idle", Left = 20, Top = 30, Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = Color.Gainsboro };
         statusGroup.Controls.Add(_recordingStatus);
 
-        _recordingTime = new Label { Text = "Time: 00:00", Left = 20, Top = 60, Font = new Font("Segoe UI", 10) };
+        _recordingTime = new Label { Text = "Time: 00:00", Left = 20, Top = 60, Font = new Font("Segoe UI", 10), ForeColor = Color.Gainsboro };
         statusGroup.Controls.Add(_recordingTime);
 
         // Controls section
-        var controlsGroup = new GroupBox { Text = "Controls", Dock = DockStyle.Top, Height = 200 };
+        var controlsGroup = new GroupBox { Text = "Controls", Dock = DockStyle.Top, Height = 200, BackColor = Color.FromArgb(24, 30, 28) };
         panel.Controls.Add(controlsGroup);
 
         _startStopBtn = new Button { Text = "Start Recording", Left = 20, Top = 30, Width = 150, Height = 40, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
@@ -411,11 +428,12 @@ public partial class MainForm : Form
         controlsGroup.Controls.Add(_screenshotBtn);
 
         // Info section
-        var infoGroup = new GroupBox { Text = "Info", Dock = DockStyle.Fill };
+        var infoGroup = new GroupBox { Text = "Info", Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 30, 28) };
         panel.Controls.Add(infoGroup);
 
         var infoLabel = new Label
         {
+            ForeColor = Color.Gainsboro,
             Text = "Hotkeys:\n" +
                    $"• Clip: {_settings.ClipHotkey}\n" +
                    $"• Screenshot: {_settings.ScreenshotHotkey}\n" +
@@ -818,7 +836,7 @@ public partial class MainForm : Form
         _startStopBtn.Text = isRecording ? "Stop Recording" : "Start Recording";
         _startStopBtn.BackColor = isRecording ? Color.Red : SystemColors.Control;
         _recordingStatus.Text = isRecording ? "Status: Recording" : "Status: Idle";
-        _recordingStatus.ForeColor = isRecording ? Color.Green : Color.Black;
+        _recordingStatus.ForeColor = isRecording ? Color.LightGreen : Color.Gainsboro;
         _clipBtn.Enabled = isRecording;
         _toggleItem.Text = isRecording ? "Stop Recording" : "Start Recording";
         _tray.Text = isRecording ? "Recording..." : "ScreenClipper";
