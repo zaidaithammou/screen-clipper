@@ -1,0 +1,18 @@
+# Reverse-engineering artifacts (multi-GB, not project source)
+asar-extracted/
+decompiled/
+rea-analysis.json
+rea-err.log
+test-audio/
+test-recording/
+github/
+nul
+
+# Build output
+src/bin/
+src/obj/
+publish/
+*.zip
+**/bin/
+**/obj/
+*.user
