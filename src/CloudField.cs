@@ -139,9 +139,10 @@ sealed class CloudField
 
         foreach (var p in _puffs)
         {
+            // advance lane position, wrapped to [0,1) — unbounded growth breaks float precision over long sessions
             p.Pos += (float)(p.Vx * p.Dir * dt);
-            double frac = p.Pos % 1.0;
-            if (frac < 0) frac += 1.0;
+            p.Pos -= (float)Math.Floor(p.Pos);
+            double frac = p.Pos;
             if (p.Dir < 0) frac = 1 - frac;
 
             float x = p.BaseX + p.Bx + (float)((frac - 0.5) * p.Range);

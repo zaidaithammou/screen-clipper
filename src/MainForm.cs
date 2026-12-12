@@ -29,7 +29,7 @@ public partial class MainForm : Form
     private TextBox _logBox;
     private string _currentFilter = "All";
     private ImageList _libraryThumbnails;
-    private readonly Dictionary<string, Image> _thumbnailCache = new();
+    private int _libraryToken;
 
     // Settings tab controls
     private TextBox _ffmpegPathBox, _clipFolderBox;
@@ -110,7 +110,7 @@ public partial class MainForm : Form
         Controls.Add(mainPanel);
 
         // Tab control
-        _tabControl = new TabControl { Dock = DockStyle.Fill };
+        _tabControl = new TabControl { Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 30, 28) };
         mainPanel.Controls.Add(_tabControl);
 
         // Library tab
@@ -248,6 +248,7 @@ public partial class MainForm : Form
             Dock = DockStyle.Fill,
             Font = new Font(t.Font, FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.White,
             Margin = new Padding(0, 8, 0, 2)
         }, 0, row);
         t.SetColumnSpan(t.Controls[t.Controls.Count - 1], 3);
@@ -402,7 +403,7 @@ public partial class MainForm : Form
         cloud.Controls.Add(panel);
 
         // Status section
-        var statusGroup = new GroupBox { Text = "Recording Status", Dock = DockStyle.Top, Height = 150, BackColor = Color.FromArgb(24, 30, 28) };
+        var statusGroup = new GroupBox { Text = "Recording Status", Dock = DockStyle.Top, Height = 150, BackColor = Color.FromArgb(24, 30, 28), ForeColor = Color.Gainsboro };
         panel.Controls.Add(statusGroup);
 
         _recordingStatus = new Label { Text = "Status: Idle", Left = 20, Top = 30, Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = Color.Gainsboro };
@@ -412,7 +413,7 @@ public partial class MainForm : Form
         statusGroup.Controls.Add(_recordingTime);
 
         // Controls section
-        var controlsGroup = new GroupBox { Text = "Controls", Dock = DockStyle.Top, Height = 200, BackColor = Color.FromArgb(24, 30, 28) };
+        var controlsGroup = new GroupBox { Text = "Controls", Dock = DockStyle.Top, Height = 200, BackColor = Color.FromArgb(24, 30, 28), ForeColor = Color.Gainsboro };
         panel.Controls.Add(controlsGroup);
 
         _startStopBtn = new Button { Text = "Start Recording", Left = 20, Top = 30, Width = 150, Height = 40, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
@@ -428,7 +429,7 @@ public partial class MainForm : Form
         controlsGroup.Controls.Add(_screenshotBtn);
 
         // Info section
-        var infoGroup = new GroupBox { Text = "Info", Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 30, 28) };
+        var infoGroup = new GroupBox { Text = "Info", Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 30, 28), ForeColor = Color.Gainsboro };
         panel.Controls.Add(infoGroup);
 
         var infoLabel = new Label
@@ -471,14 +472,14 @@ public partial class MainForm : Form
 
     private void LoadLibrary()
     {
+        var token = ++_libraryToken;
         _libraryList.Items.Clear();
         _libraryThumbnails.Images.Clear();
-        _thumbnailCache.Clear();
         var clipFolder = _settings.ClipFolder;
 
         try
         {
-            var items = new List<(string name, string type, long size, DateTime date, string path, Image thumbnail)>();
+            var items = new List<(string name, string type, long size, DateTime date, string path)>();
 
             // Load clips
             if (_currentFilter == "All" || _currentFilter == "Clips")
@@ -489,8 +490,7 @@ public partial class MainForm : Form
                     foreach (var file in Directory.GetFiles(clipsDir, "*.mp4", SearchOption.AllDirectories))
                     {
                         var fi = new FileInfo(file);
-                        var thumbnail = GetCachedThumbnail(file, "Clip");
-                        items.Add((Path.GetFileName(file), "Clip", fi.Length, fi.LastWriteTime, file, thumbnail));
+                        items.Add((Path.GetFileName(file), "Clip", fi.Length, fi.LastWriteTime, file));
                     }
                 }
             }
@@ -504,8 +504,7 @@ public partial class MainForm : Form
                     foreach (var file in Directory.GetFiles(sessionsDir, "*.mkv", SearchOption.AllDirectories))
                     {
                         var fi = new FileInfo(file);
-                        var thumbnail = GetCachedThumbnail(file, "Session");
-                        items.Add((Path.GetFileName(file), "Session", fi.Length, fi.LastWriteTime, file, thumbnail));
+                        items.Add((Path.GetFileName(file), "Session", fi.Length, fi.LastWriteTime, file));
                     }
                 }
             }
@@ -519,8 +518,7 @@ public partial class MainForm : Form
                     foreach (var file in Directory.GetFiles(screenshotsDir, "*.png", SearchOption.AllDirectories))
                     {
                         var fi = new FileInfo(file);
-                        var thumbnail = GetCachedThumbnail(file, "Screenshot");
-                        items.Add((Path.GetFileName(file), "Screenshot", fi.Length, fi.LastWriteTime, file, thumbnail));
+                        items.Add((Path.GetFileName(file), "Screenshot", fi.Length, fi.LastWriteTime, file));
                     }
                 }
             }
@@ -528,6 +526,7 @@ public partial class MainForm : Form
             // Sort by date descending
             items = items.OrderByDescending(x => x.date).ToList();
 
+            var pending = new List<(ListViewItem item, string path, string type)>();
             foreach (var item in items)
             {
                 var listItem = new ListViewItem(item.name)
@@ -541,21 +540,42 @@ public partial class MainForm : Form
                 listItem.SubItems.Add(item.date.ToString("yyyy-MM-dd HH:mm:ss"));
                 listItem.SubItems.Add(item.path);
 
-                // Add thumbnail if available
-                if (item.thumbnail != null)
-                {
-                    _libraryThumbnails.Images.Add(item.thumbnail);
-                }
-                else
-                {
-                    // Add placeholder
-                    _libraryThumbnails.Images.Add(CreatePlaceholderImage(item.type));
-                }
-
+                _libraryThumbnails.Images.Add(CreatePlaceholderImage(item.type));
                 _libraryList.Items.Add(listItem);
+                pending.Add((listItem, item.path, item.type));
             }
 
             _libraryStatus.Text = $"Found {items.Count} items";
+
+            // Thumbnails spawn ffmpeg/ffprobe per file — generate off the UI thread
+            _ = Task.Run(() =>
+            {
+                foreach (var (listItem, path, type) in pending)
+                {
+                    Image thumb = null;
+                    try
+                    {
+                        thumb = type == "Screenshot" ? LoadImageThumbnail(path) : GenerateVideoThumbnail(path);
+                    }
+                    catch { }
+                    var img = thumb ?? CreatePlaceholderImage(type);
+                    try
+                    {
+                        Invoke(() =>
+                        {
+                            if (token != _libraryToken || IsDisposed || listItem.ListView != _libraryList)
+                            {
+                                img.Dispose();
+                                return;
+                            }
+                            var idx = _libraryThumbnails.Images.Count;
+                            _libraryThumbnails.Images.Add(img);
+                            listItem.ImageIndex = idx;
+                        });
+                    }
+                    catch { img.Dispose(); }
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -590,27 +610,6 @@ public partial class MainForm : Form
         }
         catch { }
         return "1";
-    }
-
-    private Image GetCachedThumbnail(string filePath, string type)
-    {
-        // Check cache first
-        if (_thumbnailCache.TryGetValue(filePath, out var cached))
-            return cached;
-
-        Image thumbnail = null;
-        if (type == "Screenshot")
-        {
-            thumbnail = LoadImageThumbnail(filePath);
-        }
-        else
-        {
-            thumbnail = GenerateVideoThumbnail(filePath);
-        }
-
-        // Cache the result (even if null, use placeholder)
-        _thumbnailCache[filePath] = thumbnail ?? CreatePlaceholderImage(type);
-        return _thumbnailCache[filePath];
     }
 
     private Image GenerateVideoThumbnail(string videoPath)

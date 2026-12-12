@@ -22,7 +22,7 @@ sealed class CloudPanel : Panel
         BackColor = Color.FromArgb(13, 18, 16);
         _field = new CloudField(paletteGroup * 4, seed);
         _timer = new System.Windows.Forms.Timer { Interval = 33 };
-        _timer.Tick += (s, e) => Invalidate();
+        _timer.Tick += (s, e) => { if (Visible) Invalidate(); };
         _timer.Start();
     }
 
