@@ -144,14 +144,15 @@ public partial class MainForm : Form
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));  // Log box
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));   // Status bar
 
-        var cloud = new CloudPanel(0, 1337); // green palette, portfolio seed
-        cloud.Dock = DockStyle.Fill;
-        _libraryTab.Controls.Add(cloud);
-        cloud.Controls.Add(table);
-        table.BackColor = Color.Transparent;
+        var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(14, 22, 19) };
+        _libraryTab.Controls.Add(content);
+        var banner = new CloudPanel(0, 1337) { Dock = DockStyle.Top, Height = 84, Title = "Library" };
+        _libraryTab.Controls.Add(banner);
+        content.Controls.Add(table);
+        table.BackColor = content.BackColor;
 
         // Row 0: Toolbar
-        var toolbar = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+        var toolbar = new Panel { Dock = DockStyle.Fill, BackColor = content.BackColor };
         table.Controls.Add(toolbar, 0, 0);
 
         var filterCombo = new ComboBox { Width = 100, Left = 10, Top = 10 };
@@ -221,6 +222,29 @@ public partial class MainForm : Form
         // Row 3: Status bar
         _libraryStatus = new Label { Dock = DockStyle.Fill, Text = "Ready", TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.Gainsboro };
         table.Controls.Add(_libraryStatus, 0, 3);
+
+        ApplyDarkTheme(table);
+    }
+
+    /// <summary>Flatten buttons/checkboxes onto the dark theme instead of default gray.</summary>
+    private static void ApplyDarkTheme(Control root)
+    {
+        foreach (Control c in root.Controls)
+        {
+            if (c is Button b)
+            {
+                b.FlatStyle = FlatStyle.Flat;
+                b.FlatAppearance.BorderSize = 0;
+                b.BackColor = Color.FromArgb(52, 64, 58);
+                b.ForeColor = Color.Gainsboro;
+            }
+            else if (c is CheckBox cb)
+            {
+                cb.FlatStyle = FlatStyle.Flat;
+                cb.FlatAppearance.BorderSize = 0;
+            }
+            ApplyDarkTheme(c);
+        }
     }
 
     private static TableLayoutPanel NewSettingsGrid()
@@ -292,18 +316,19 @@ public partial class MainForm : Form
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
 
-        var cloud = new CloudPanel(2, 2311); // dark palette
-        cloud.Dock = DockStyle.Fill;
-        _settingsTab.Controls.Add(cloud);
-        cloud.Controls.Add(table);
-        table.BackColor = Color.Transparent;
+        var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(13, 17, 15) };
+        _settingsTab.Controls.Add(content);
+        var banner = new CloudPanel(2, 2311) { Dock = DockStyle.Top, Height = 84, Title = "Settings" };
+        _settingsTab.Controls.Add(banner);
+        content.Controls.Add(table);
+        table.BackColor = content.BackColor;
 
-        var leftPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
-        var rightPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
+        var leftPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = content.BackColor };
+        var rightPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = content.BackColor };
         table.Controls.Add(leftPanel, 0, 0);
         table.Controls.Add(rightPanel, 2, 0);
 
-        var mid = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+        var mid = new Panel { Dock = DockStyle.Fill, BackColor = content.BackColor };
         _saveSettingsBtn = new Button { Text = "Save\nSettings", Width = 76, Height = 40 };
         _saveSettingsBtn.Click += SaveSettings;
         mid.Controls.Add(_saveSettingsBtn);
@@ -391,16 +416,15 @@ public partial class MainForm : Form
 
         // Load current settings
         LoadSettings();
+        ApplyDarkTheme(table);
     }
 
     private void InitializeRecordTab()
     {
-        var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20), BackColor = Color.Transparent };
-
-        var cloud = new CloudPanel(1, 3299); // red palette
-        cloud.Dock = DockStyle.Fill;
-        _recordTab.Controls.Add(cloud);
-        cloud.Controls.Add(panel);
+        var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20), BackColor = Color.FromArgb(26, 18, 18) };
+        _recordTab.Controls.Add(panel);
+        var banner = new CloudPanel(1, 3299) { Dock = DockStyle.Top, Height = 84, Title = "Record" };
+        _recordTab.Controls.Add(banner);
 
         // Status section
         var statusGroup = new GroupBox { Text = "Recording Status", Dock = DockStyle.Top, Height = 150, BackColor = Color.FromArgb(24, 30, 28), ForeColor = Color.Gainsboro };
@@ -446,6 +470,7 @@ public partial class MainForm : Form
             AutoSize = true
         };
         infoGroup.Controls.Add(infoLabel);
+        ApplyDarkTheme(panel);
     }
 
     private void InitializeTray()
@@ -709,37 +734,8 @@ public partial class MainForm : Form
             _ => "Free"
         };
 
-        // Load audio devices first
+        // Audio devices are enumerated off the UI thread (spawns ffmpeg)
         RefreshAudioDevices(null, null);
-
-        // Try to select saved devices, or use auto-detected ones
-        if (!string.IsNullOrEmpty(_settings.AudioDevice))
-        {
-            for (int i = 0; i < _systemAudioCombo.Items.Count; i++)
-            {
-                if (_systemAudioCombo.Items[i] is RecorderEngine.AudioDevice dev && dev.DisplayName == _settings.AudioDevice)
-                {
-                    _systemAudioCombo.SelectedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        if (!string.IsNullOrEmpty(_settings.MicDevice))
-        {
-            for (int i = 0; i < _micCombo.Items.Count; i++)
-            {
-                if (_micCombo.Items[i] is RecorderEngine.AudioDevice dev && dev.DisplayName == _settings.MicDevice)
-                {
-                    _micCombo.SelectedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        // Set checkboxes based on settings and device availability
-        _systemAudioCheck.Checked = _settings.SystemAudioEnabled && _systemAudioCombo.Items.Count > 0;
-        _micCheck.Checked = _settings.MicEnabled && _micCombo.Items.Count > 0;
     }
 
     private void SaveSettings(object sender, EventArgs e)
@@ -770,52 +766,75 @@ public partial class MainForm : Form
         MessageBox.Show("Settings saved!", "ScreenClipper", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
+    private bool _audioDefaultsApplied;
+
     private void RefreshAudioDevices(object sender, EventArgs e)
     {
-        var devices = RecorderEngine.ListAudioDevices(_settings.FfmpegPath);
+        if (_refreshAudioBtn != null) _refreshAudioBtn.Enabled = false;
+        var ffmpeg = _settings.FfmpegPath;
+        _ = Task.Run(() =>
+        {
+            List<RecorderEngine.AudioDevice> devices = null;
+            try { devices = RecorderEngine.ListAudioDevices(ffmpeg); } catch { }
+            try
+            {
+                BeginInvoke(new Action(() =>
+                    PopulateAudioDevices(devices ?? new List<RecorderEngine.AudioDevice>())));
+            }
+            catch { }
+        });
+    }
+
+    private void PopulateAudioDevices(List<RecorderEngine.AudioDevice> devices)
+    {
+        if (_refreshAudioBtn != null) _refreshAudioBtn.Enabled = true;
+
+        var prevSys = (_systemAudioCombo.SelectedItem as RecorderEngine.AudioDevice)?.DisplayName;
+        var prevMic = (_micCombo.SelectedItem as RecorderEngine.AudioDevice)?.DisplayName;
 
         _systemAudioCombo.Items.Clear();
         _micCombo.Items.Clear();
-
         foreach (var device in devices)
         {
             _systemAudioCombo.Items.Add(device);
             _micCombo.Items.Add(device);
         }
 
-        // Auto-select best system audio device
-        var systemDevice = RecorderEngine.FindSystemAudioDevice(_settings.FfmpegPath);
-        if (systemDevice != null)
-        {
-            var index = _systemAudioCombo.Items.IndexOf(systemDevice);
-            if (index >= 0) _systemAudioCombo.SelectedIndex = index;
-            else if (_systemAudioCombo.Items.Count > 0) _systemAudioCombo.SelectedIndex = 0;
-        }
-        else if (_systemAudioCombo.Items.Count > 0)
-        {
-            _systemAudioCombo.SelectedIndex = 0;
-        }
+        // Keep the current selection across refreshes; on first load prefer saved settings
+        SelectDeviceByName(_systemAudioCombo, _audioDefaultsApplied ? prevSys : _settings.AudioDevice);
+        SelectDeviceByName(_micCombo, _audioDefaultsApplied ? prevMic : _settings.MicDevice);
 
-        // Auto-select best microphone device
-        var micDevice = RecorderEngine.FindMicrophoneDevice(_settings.FfmpegPath);
-        if (micDevice != null)
-        {
-            var index = _micCombo.Items.IndexOf(micDevice);
-            if (index >= 0) _micCombo.SelectedIndex = index;
-            else if (_micCombo.Items.Count > 0) _micCombo.SelectedIndex = 0;
-        }
-        else if (_micCombo.Items.Count > 0)
-        {
+        if (_systemAudioCombo.SelectedIndex < 0 && devices.Count > 0)
+            SelectDeviceByName(_systemAudioCombo, RecorderEngine.FindSystemAudioDevice(devices)?.DisplayName);
+        if (_micCombo.SelectedIndex < 0 && devices.Count > 0)
+            SelectDeviceByName(_micCombo, RecorderEngine.FindMicrophoneDevice(devices)?.DisplayName);
+
+        if (_systemAudioCombo.SelectedIndex < 0 && _systemAudioCombo.Items.Count > 0)
+            _systemAudioCombo.SelectedIndex = 0;
+        if (_micCombo.SelectedIndex < 0 && _micCombo.Items.Count > 0)
             _micCombo.SelectedIndex = 0;
+
+        if (!_audioDefaultsApplied)
+        {
+            _audioDefaultsApplied = true;
+            _systemAudioCheck.Checked = _settings.SystemAudioEnabled && _systemAudioCombo.Items.Count > 0;
+            _micCheck.Checked = _settings.MicEnabled && _micCombo.Items.Count > 0;
         }
 
         AddLog($"Found {devices.Count} audio devices");
-        foreach (var device in devices)
+    }
+
+    private static void SelectDeviceByName(ComboBox combo, string displayName)
+    {
+        if (string.IsNullOrEmpty(displayName)) return;
+        for (int i = 0; i < combo.Items.Count; i++)
         {
-            AddLog($"  - {device.DisplayName} -> {device.AlternativeName}");
+            if (combo.Items[i] is RecorderEngine.AudioDevice dev && dev.DisplayName == displayName)
+            {
+                combo.SelectedIndex = i;
+                return;
+            }
         }
-        if (systemDevice != null) AddLog($"System audio selected: {systemDevice.DisplayName}");
-        if (micDevice != null) AddLog($"Microphone selected: {micDevice.DisplayName}");
     }
 
     private void BrowseFfmpeg(object sender, EventArgs e)

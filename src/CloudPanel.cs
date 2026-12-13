@@ -19,6 +19,10 @@ sealed class CloudPanel : Panel
     private Bitmap _buffer;
     private Graphics _bufferGraphics;
     private Size _bufferSize;
+    private Font _titleFont;
+
+    /// <summary>Optional caption drawn over the clouds (e.g. the tab name).</summary>
+    public string Title { get; set; }
 
     public CloudPanel(int paletteGroup, int seed)
     {
@@ -59,6 +63,13 @@ sealed class CloudPanel : Panel
         e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
         e.Graphics.DrawImage(_buffer, ClientRectangle);
         e.Graphics.InterpolationMode = prev;
+
+        if (!string.IsNullOrEmpty(Title))
+        {
+            _titleFont ??= new Font("Segoe UI Semibold", 13f, FontStyle.Regular);
+            using var brush = new SolidBrush(Color.FromArgb(215, 255, 255, 255));
+            e.Graphics.DrawString(Title, _titleFont, brush, 18, 16);
+        }
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -73,6 +84,7 @@ sealed class CloudPanel : Panel
             _timer.Dispose();
             _bufferGraphics?.Dispose();
             _buffer?.Dispose();
+            _titleFont?.Dispose();
         }
         base.Dispose(disposing);
     }

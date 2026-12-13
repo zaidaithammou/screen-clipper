@@ -222,8 +222,11 @@ public class RecorderEngine
 
     /// <summary>Prefer a "Stereo Mix"-style loopback; fall back to first non-mic output device.</summary>
     public static AudioDevice FindSystemAudioDevice(string ffmpegPath = null)
+        => FindSystemAudioDevice(ListAudioDevices(ffmpegPath));
+
+    /// <summary>Same as above but reuses an already-enumerated device list (avoids re-spawning ffmpeg).</summary>
+    public static AudioDevice FindSystemAudioDevice(List<AudioDevice> devices)
     {
-        var devices = ListAudioDevices(ffmpegPath);
         if (devices.Count == 0) return null;
 
         // Priority order for system audio (loopback) devices
@@ -254,8 +257,11 @@ public class RecorderEngine
 
     /// <summary>Find the best microphone device.</summary>
     public static AudioDevice FindMicrophoneDevice(string ffmpegPath = null)
+        => FindMicrophoneDevice(ListAudioDevices(ffmpegPath));
+
+    /// <summary>Same as above but reuses an already-enumerated device list.</summary>
+    public static AudioDevice FindMicrophoneDevice(List<AudioDevice> devices)
     {
-        var devices = ListAudioDevices(ffmpegPath);
         if (devices.Count == 0) return null;
 
         // Priority order for microphone devices
