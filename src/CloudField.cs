@@ -139,11 +139,11 @@ sealed class CloudField
 
         foreach (var p in _puffs)
         {
-            // advance lane position, wrapped to [0,1) — unbounded growth breaks float precision over long sessions
+            // advance lane position, wrapped to [0,1) — unbounded growth breaks float precision over long sessions.
+            // dir=-1 decreases pos -> x decreases -> drifts left; dir=+1 drifts right.
             p.Pos += (float)(p.Vx * p.Dir * dt);
             p.Pos -= (float)Math.Floor(p.Pos);
             double frac = p.Pos;
-            if (p.Dir < 0) frac = 1 - frac;
 
             float x = p.BaseX + p.Bx + (float)((frac - 0.5) * p.Range);
             float y = p.BaseY + p.By + (float)(Math.Sin(t * p.Freq + p.Phase * Math.PI * 2) * p.Amp);
@@ -177,24 +177,31 @@ sealed class CloudField
 
     private readonly PointF[] _pointBuf = new PointF[3];
 
-    private static ImageAttributes _imgAttr;
+    // Alpha is quantized to 16 buckets so the per-puff ColorMatrix is built once, not per frame.
+    private static readonly ImageAttributes[] Attrs = new ImageAttributes[17];
     private static readonly object AttrLock = new();
 
     private static ImageAttributes ImgAttrFor(float alpha)
     {
+        int bucket = Math.Clamp((int)(alpha * 16f), 0, 16);
+        var cached = Attrs[bucket];
+        if (cached != null) return cached;
         lock (AttrLock)
         {
-            _imgAttr ??= new ImageAttributes();
+            if (Attrs[bucket] != null) return Attrs[bucket];
+            float a = bucket / 16f;
+            var attr = new ImageAttributes();
             var m = new ColorMatrix(new[]
             {
                 new[] { 1f,0,0,0,0 },
                 new[] { 0,1f,0,0,0 },
                 new[] { 0,0,1f,0,0 },
-                new[] { 0,0,0,alpha,0 },
+                new[] { 0,0,0,a,0 },
                 new[] { 0,0,0,0,1f },
             });
-            _imgAttr.SetColorMatrix(m);
-            return _imgAttr;
+            attr.SetColorMatrix(m);
+            Attrs[bucket] = attr;
+            return attr;
         }
     }
 

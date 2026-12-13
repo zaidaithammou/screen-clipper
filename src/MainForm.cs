@@ -1026,7 +1026,7 @@ public partial class MainForm : Form
         try
         {
             Directory.CreateDirectory(_settings.ClipFolder);
-            Process.Start(new ProcessStartInfo("explorer.exe", _settings.ClipFolder) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_settings.ClipFolder}\"") { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -1036,6 +1036,12 @@ public partial class MainForm : Form
 
     private void AddLog(string msg)
     {
+        if (IsDisposed) return;
+        if (InvokeRequired)
+        {
+            try { BeginInvoke(new Action(() => AddLog(msg))); } catch { }
+            return;
+        }
         var line = $"[{DateTime.Now:HH:mm:ss}] {msg}\r\n";
         if (_logBox != null && !_logBox.IsDisposed)
         {

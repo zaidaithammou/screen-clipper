@@ -111,9 +111,8 @@ public class RecorderEngine
             "-framerate", Settings.Fps.ToString(),
             "-video_size", $"{w}x{h}",
             "-offset_x", "0", "-offset_y", "0",
+            "-thread_queue_size", "512", // input option for gdigrab — must precede -i
             "-i", "desktop",
-            // Performance optimizations
-            "-thread_queue_size", "512", // Increase buffer for smoother capture
         };
 
         string resolvedSystemAudio = null;

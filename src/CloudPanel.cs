@@ -10,8 +10,15 @@ namespace ScreenClipper;
 /// </summary>
 sealed class CloudPanel : Panel
 {
+    // Clouds are soft radial gradients — rendering the field at half
+    // resolution and stretching it back is visually identical and ~4x faster.
+    private const int BufferScale = 2;
+
     private readonly CloudField _field;
     private readonly System.Windows.Forms.Timer _timer;
+    private Bitmap _buffer;
+    private Graphics _bufferGraphics;
+    private Size _bufferSize;
 
     public CloudPanel(int paletteGroup, int seed)
     {
@@ -26,11 +33,32 @@ sealed class CloudPanel : Panel
         _timer.Start();
     }
 
+    private void EnsureBuffer()
+    {
+        int w = Math.Max(1, ClientSize.Width / BufferScale);
+        int h = Math.Max(1, ClientSize.Height / BufferScale);
+        if (_buffer != null && _bufferSize.Width == w && _bufferSize.Height == h) return;
+        _bufferGraphics?.Dispose();
+        _buffer?.Dispose();
+        _bufferSize = new Size(w, h);
+        _buffer = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        _bufferGraphics = Graphics.FromImage(_buffer);
+        _bufferGraphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighSpeed;
+        _field.EnsureBuilt(w, h);
+    }
+
     protected override void OnPaintBackground(PaintEventArgs e)
     {
+        EnsureBuffer();
         using (var bg = new SolidBrush(BackColor))
-            e.Graphics.FillRectangle(bg, ClientRectangle);
-        _field.Draw(e.Graphics, ClientRectangle, Environment.TickCount64);
+            _bufferGraphics.FillRectangle(bg, new Rectangle(0, 0, _bufferSize.Width, _bufferSize.Height));
+        _field.Draw(_bufferGraphics, new Rectangle(0, 0, _bufferSize.Width, _bufferSize.Height), Environment.TickCount64);
+
+        var prev = e.Graphics.InterpolationMode;
+        e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+        e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+        e.Graphics.DrawImage(_buffer, ClientRectangle);
+        e.Graphics.InterpolationMode = prev;
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -40,7 +68,12 @@ sealed class CloudPanel : Panel
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _timer.Dispose();
+        if (disposing)
+        {
+            _timer.Dispose();
+            _bufferGraphics?.Dispose();
+            _buffer?.Dispose();
+        }
         base.Dispose(disposing);
     }
 }
